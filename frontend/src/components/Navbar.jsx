@@ -1,7 +1,8 @@
 import { currentAccount } from '../lib/account';
 import React, { useEffect, useState } from 'react';
-import { LayoutGrid, X } from 'lucide-react';
+import { LayoutGrid, X, UserRound, Menu } from 'lucide-react';
 import Logo from './Logo';
+import { TimerLink } from './PracticeTimer';
 
 const STATUS_META = {
   ready: { color: '#5FD6A8', label: 'Ready' },
@@ -117,14 +118,20 @@ export default function Navbar({
         </button>
 
         {route !== 'setup' && route !== 'check' && (
-          <div className="ml-auto md:ml-0 flex items-center">
+          <div className="ml-auto md:ml-0 flex items-center gap-1">
+            <button
+              className="md:hidden text-xs px-2 py-2 text-white/85"
+              onClick={() => onNavigate('dashboard')}
+            >
+              Dashboard
+            </button>
             <button
               type="button"
               onClick={() => {
                 setMenuOpen(false);
                 onNavigate('setup');
               }}
-              className="whitespace-nowrap rounded-[8px] bg-[#E1F534] min-h-10 px-3 py-1.5 font-medium text-[#111114] transition hover:brightness-95 active:scale-[0.97]"
+              className="max-[370px]:hidden whitespace-nowrap rounded-[8px] bg-[#E1F534] min-h-10 px-3 py-1.5 font-medium text-[#111114] transition hover:brightness-95 active:scale-[0.97]"
             >
               <span className="sm:hidden">Start</span>
               <span className="hidden sm:inline">Start Interview</span>
@@ -138,7 +145,7 @@ export default function Navbar({
           {[
             ['landing', 'Home'],
             ['preview', 'How it works'],
-            ['dashboard', 'Dashboard'],
+            ['questions', 'Question prep'],
             ['profile', currentAccount() ? 'Profile' : 'Sign in'],
           ].map(([key, label]) => (
             <button
@@ -158,6 +165,117 @@ export default function Navbar({
           ))}
         </div>
       )}
+    </header>
+  );
+}
+
+const destinations = [
+  ['dashboard', 'Dashboard'],
+  ['questions', 'Question prep'],
+  ['tests', 'Tests'],
+  ['assessments', 'Assessments'],
+  ['report', 'Report'],
+  ['history', 'History'],
+  ['research', 'Research'],
+];
+export function WorkspaceNav({ route, section, onNavigate, timer }) {
+  const [open, setOpen] = useState(false);
+  const header = React.useRef(null);
+  const toggle = React.useRef(null);
+  const inTest =
+    (route === 'tests' && section === 'room') ||
+    (route === 'assessments' && section?.startsWith('take-'));
+  useEffect(() => {
+    if (!open) return;
+    function close(e) {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        toggle.current?.focus();
+      }
+      if (e.type === 'pointerdown' && !header.current?.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  const go = (view, page) => {
+    setOpen(false);
+    onNavigate(view, page);
+  };
+  return (
+    <header ref={header} className="studio-nav print:hidden">
+      <nav aria-label="Workspace navigation" className="studio-links">
+        <button
+          aria-label="Rehearse Lift Home"
+          onClick={() => go('landing')}
+          className="brand-home"
+        >
+          <Logo size={23} showText />
+        </button>
+        <div className="studio-routes">
+          {destinations.map(([id, label], i) => (
+            <button
+              key={id}
+              aria-label={id === 'dashboard' && route !== 'dashboard' ? '← Dashboard' : label}
+              className={i > 2 ? 'extra-route' : ''}
+              aria-current={route === id ? 'page' : undefined}
+              onClick={() => go(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="studio-actions">
+          {route !== 'dashboard' && !inTest && timer.started && (
+            <TimerLink timer={timer} onClick={() => go('dashboard')} />
+          )}
+          <button
+            className="user-link"
+            onClick={() => go('profile')}
+            aria-label={currentAccount() ? 'Profile' : 'Sign in'}
+          >
+            <UserRound size={16} />
+            <span>{currentAccount() ? 'Profile' : 'Sign in'}</span>
+          </button>
+          <button
+            ref={toggle}
+            aria-label="More destinations"
+            aria-expanded={open}
+            className="more-routes"
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X size={19} /> : <Menu size={19} />}
+          </button>
+        </div>
+        {open && (
+          <div
+            className="studio-menu"
+            onKeyDown={(e) => {
+              if (e.key === 'Tab' && !e.shiftKey && e.target === e.currentTarget.lastElementChild)
+                setOpen(false);
+            }}
+          >
+            {destinations.slice(3).map(([id, label]) => (
+              <button key={id} onClick={() => go(id)}>
+                {label}
+              </button>
+            ))}
+            <button className="mobile-home" onClick={() => go('landing')}>
+              Home
+            </button>
+            <button className="mobile-account" onClick={() => go('profile')}>
+              {currentAccount() ? 'Profile' : 'Sign in'}
+            </button>
+            <button onClick={() => go('setup')}>Start interview</button>
+            <button onClick={() => go('resume')}>Resume &amp; ATS</button>
+            <button onClick={() => go('resume', 'roadmap')}>Roadmap</button>
+            <button onClick={() => go('research', 'api-keys')}>API keys</button>
+          </div>
+        )}
+      </nav>
     </header>
   );
 }

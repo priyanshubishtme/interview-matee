@@ -30,6 +30,73 @@ async function verify() {
     await page.getByText('Your preparation dashboard').waitFor();
     console.log('PASS research deep link, reload and dashboard');
 
+    const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
+    const study = page.getByRole('region', { name: 'Practice timer' });
+    await button('5 minutes').click();
+    await button('Start timer').click();
+    await study.getByText(/^04:[0-5][0-9]$/).waitFor();
+    await button('Pause').click();
+    const paused = await study.getByRole('timer').textContent();
+    await page.reload();
+    assert.equal(await study.getByRole('timer').textContent(), paused);
+    await button('Resume').click();
+    await nav.getByText('Question prep').click();
+    await page.getByTitle('Open practice timer').waitFor();
+    const areas = page.getByRole('navigation', { name: 'Practice areas' });
+    assert.equal(await areas.getByRole('combobox').count(), 0);
+    for (const [name, section] of [
+      ['Companies', 'companies'],
+      ['Speaking guide', 'companies-speaking'],
+      ['Cheat sheet', 'aptitude-cheat'],
+      ['Question list', 'aptitude-list'],
+    ]) {
+      await areas.getByText(name, { exact: true }).click();
+      assert.equal(new URL(page.url()).searchParams.get('page'), section);
+    }
+    await page.reload();
+    await areas.locator('[aria-current=page]').filter({ hasText: 'Question list' }).waitFor();
+    await page.getByTitle('Open practice timer').click();
+    await button('Pause').waitFor();
+    await button('Reset timer').click();
+    assert.equal(await study.getByRole('timer').textContent(), '05:00');
+    await page.evaluate(() => {
+      sessionStorage.setItem(
+        'study-clock',
+        JSON.stringify({ minutes: 5, left: 300, until: Date.now() - 1 }),
+      );
+      localStorage.setItem(
+        'interviewmate_profile_v1',
+        JSON.stringify({
+          sessions: [40, null, 0, 70].map((overall, i) => ({
+            session_id: String(i),
+            role: 'Sample role',
+            overall,
+            date: new Date().toISOString(),
+          })),
+        }),
+      );
+    });
+    await page.reload();
+    await button('Restart').waitFor();
+    assert.equal(await study.getByRole('timer').textContent(), '00:00');
+    const bars = page.locator('.score-bars button');
+    assert.equal(await bars.count(), 3);
+    await bars.nth(1).click();
+    await page.getByText(/Sample role .* 0\/100/).waitFor();
+    for (const width of [320, 390, 778, 1101, 1280]) {
+      await page.setViewportSize({ width, height: 782 });
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'Dashboard overflow at ' + width,
+      );
+    }
+    await page.setViewportSize({ width: 778, height: 782 });
+    await button('Reset timer').click();
+    await page.evaluate(() => localStorage.removeItem('interviewmate_profile_v1'));
+    console.log(
+      'PASS study timer, direct prep routes, unscored sessions, zero scores and responsive dashboard',
+    );
+
     await open('assessments');
     await page.getByText(/306 matches/).waitFor();
     await page.getByLabel('All types').selectOption('Coding');
@@ -61,7 +128,19 @@ async function verify() {
     ]);
     await room.getByRole('button', { name: 'Start test' }).click();
     await room.getByText('Flag for review').waitFor();
+    await button('← Dashboard').click();
+    await page.getByRole('button', { name: /^Resume test/ }).waitFor();
     await room.close();
+    await page.getByRole('button', { name: /^Resume test/ }).click();
+    await page.getByText('Flag for review').waitFor();
+    const deadline = await page.evaluate(() => {
+      const paper = JSON.parse(localStorage.getItem('private-test'));
+      return JSON.parse(localStorage.getItem('assessment-attempt-' + paper.id)).deadline;
+    });
+    await page.clock.setFixedTime(new Date(deadline + 100));
+    await page.reload();
+    await button('Choose another test').waitFor();
+    console.log('PASS resume private paper and auto-submit expired timer on reload');
     console.log('PASS aptitude topic carried into timed setup and new tab');
 
     await open('questions&page=companies-resources');

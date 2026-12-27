@@ -136,6 +136,9 @@ export default function InterviewRoomPage({
   const [history, setHistory] = useState([]);
   historyRef.current = history;
   const [elapsedSec, setElapsedSec] = useState(0);
+  // Recording timestamps include initialization. Only start the time budget once
+  // the question plan is ready, including when starting again after a failed request.
+  const questionStart = useRef(null);
   const timeLimit = (setupData?.config?.length_minutes || 10) * 60;
   const timeLeft = Math.max(0, Math.ceil(timeLimit - elapsedSec));
   const expiredRef = useRef(false);
@@ -254,11 +257,12 @@ export default function InterviewRoomPage({
   }, []);
   // === Strict Proctoring & F11 Exit / Lockdown Monitor ===
   useEffect(() => {
-    const tickId = setInterval(() => {
-      if (!finishingRef.current) {
-        setElapsedSec((Date.now() - startClockRef.current) / 1000);
+    const updateClock = () => {
+      if (!finishingRef.current && questionStart.current !== null) {
+        setElapsedSec(Math.max(0, Math.floor((Date.now() - questionStart.current) / 1000)));
       }
-    }, 1000);
+    };
+    const tickId = setInterval(updateClock, 250);
 
     const onKeyDown = (e) => {
       if (finishingRef.current) return;
@@ -347,6 +351,7 @@ export default function InterviewRoomPage({
     };
 
     const onVisibility = () => {
+      updateClock();
       if (document.hidden && !finishingRef.current) {
         logIntegrity('tab_hidden', 'Interview tab became hidden or the window was minimized');
       }
@@ -1143,6 +1148,7 @@ export default function InterviewRoomPage({
       try {
         const res = await interviewPromise;
         if (cancelled) return;
+        questionStart.current = Date.now();
         setSession(res);
         setQIndex(0);
         setFollowupsUsed(0);
@@ -1456,7 +1462,7 @@ export default function InterviewRoomPage({
     setInterimText('');
     setFallbackTypedText('');
 
-    if (expiredRef.current || Date.now() - startClockRef.current >= timeLimit * 1000) {
+    if (expiredRef.current || Date.now() - questionStart.current >= timeLimit * 1000) {
       await handleFinishSession(nextHistory);
       return;
     }
@@ -1480,7 +1486,7 @@ export default function InterviewRoomPage({
         : { action: 'finish' };
     }
     if (!finishingRef.current) {
-      if (expiredRef.current || Date.now() - startClockRef.current >= timeLimit * 1000)
+      if (expiredRef.current || Date.now() - questionStart.current >= timeLimit * 1000)
         await handleFinishSession(nextHistory);
       else await advance(decision, nextHistory);
     }
@@ -1603,7 +1609,7 @@ export default function InterviewRoomPage({
           )}
         </div>
 
-        <div className="glass-pill order-first mx-auto flex w-full items-center justify-center gap-3 rounded-[10px] px-3 py-1.5 text-[12px] ">
+        <div className="session-clock glass-pill order-first mx-auto flex w-full items-center justify-center gap-3 rounded-[10px] px-3 py-1.5 text-[12px] ">
           <Logo size={18} />
           <span className="h-3.5 w-px bg-white/15" />
           <span className="font-medium tabular-nums text-[#E1F534]">
@@ -1639,9 +1645,21 @@ export default function InterviewRoomPage({
           <span className="h-3.5 w-px bg-white/15" />
           <span
             title="Time remaining"
+            role="timer"
             className={'tabular-nums ' + (timeLeft <= 60 ? 'text-rose-300' : 'text-[#A8A4B3]')}
           >
             {fmtTimer(timeLeft)} left
+          </span>
+          <span className="time-rail" aria-hidden="true">
+            <span
+              style={{
+                width: (100 * timeLeft) / timeLimit + '%',
+                background: timeLeft <= 60 ? '#fb7185' : '#cba6e8',
+              }}
+            />
+          </span>
+          <span className="sr-only" role="status">
+            {timeLeft <= 60 ? 'One minute or less remaining' : ''}
           </span>
         </div>
 
@@ -1726,6 +1744,7 @@ export default function InterviewRoomPage({
                     setupRef.current?.approvedQuestions || null,
                   )
                     .then(async (res) => {
+                      questionStart.current = Date.now();
                       setSession(res);
                       setQIndex(0);
                       setFollowupsUsed(0);

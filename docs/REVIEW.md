@@ -20,7 +20,7 @@ The table records all 40 requests. A working control alone does not establish th
 | 1 | Home tour | Scroll from the pixel interviewer through a question, room and report preview without an assessment-builder prompt. |
 | 2 | Footer | The footer groups useful destinations and omits the duplicate copyright line. |
 | 3 | Home navigation | A single account entry opens sign-in with a registration option. |
-| 4 | Dashboard | Preparation, tests, assessments, history, research, roadmap and reports live here. |
+| 4 | Dashboard | Check the practice timer, latest scored mock, change since the previous score, and next unfinished roadmap topic. Select a bar for that attempt. Unscored sessions count toward sessions only. |
 | 5 | Workspace header | The Dashboard button takes you back directly, including after a reload or deep link. |
 | 6 | Resume & ATS | Roadmap selection has its own dashboard entry. |
 | 7 | Application form | Required and optional fields are labelled. Choose a file or paste text and verify the extraction. |
@@ -59,7 +59,7 @@ The table records all 40 requests. A working control alone does not establish th
 | 30 | Companies | Filter the numbered prompts, inspect answer outlines and show your selection. PDF and JSON exports follow the results. |
 | 31 | PDF library | Open resources alongside company practice and preview or download original topic workbooks. |
 | 32 | Source materials | Search external guides and sample papers separately from original drills. [Practice resources](PRACTICE.md) link to the publishers. External documents stay on the publisher’s server and require a connection. |
-| 33 | Practice navigation | Each destination has its own page heading and reloadable URL. |
+| 33 | Practice navigation | Use the visible practice buttons to open a company bank, PDF library, speaking guide, quiz, question list or cheat sheet. Each page has a reloadable URL. |
 | 34 | Speaking guide | Rehearse a timed example, structure a STAR answer, manage fillers and practise what to say when unsure. |
 
 ## Interview setup and room
@@ -104,7 +104,7 @@ $env:STUDIO_URL = 'http://127.0.0.1:5173/'
 node frontend/tests/review.cjs
 ```
 
-For a production preview set `STUDIO_URL` to the local preview address. The script checks research navigation, library filters and preview, the selected aptitude topic, a new test tab, company downloads and failed resume recovery. It is separate from the full recorded mock described above.
+For a production preview set `STUDIO_URL` to the local preview address. The script checks research navigation, the dashboard at five widths, paused and expired study clocks, direct prep routes, a chart with missing and zero scores, library filters, the selected aptitude topic, a new test tab, resuming and expiring a test, company downloads and failed resume recovery. It is separate from the full recorded mock described above.
 
 ### Checking the pixel interviewer and recording
 

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { clockLabel, useRemaining } from '../components/PracticeTimer';
 import { Clock, ArrowUpRight, Code2, BookOpen, Layers, Braces, Network } from 'lucide-react';
 import { currentAccount, accountKey } from '../lib/account';
 import { catalog, readSaved, score } from '../lib/assessments';
@@ -59,6 +60,9 @@ export default function TestsPage({ section, onNavigate }) {
   const saved = readSaved(key);
   const attemptKey = accountKey('assessment-attempt-' + (saved?.id || 'private'));
   const attempt = readSaved(attemptKey);
+  const remaining = useRemaining({
+    until: section !== 'room' && !attempt?.report ? attempt?.deadline : null,
+  });
   const eligible = bank.filter((q) => !topic || q.skill === topic);
   const limit = Math.min(track === 'coding' ? 6 : 25, eligible.length);
   const size = Math.min(count, limit);
@@ -153,9 +157,9 @@ export default function TestsPage({ section, onNavigate }) {
               {attempt?.report
                 ? score(attempt.report)
                 : attempt?.deadline
-                  ? new Date(attempt.deadline) <= new Date()
+                  ? remaining === 0
                     ? 'Time expired'
-                    : 'Timer running'
+                    : clockLabel(remaining) + ' left'
                   : 'Ready'}
             </span>
             <button className="qt-btn-primary ml-auto" onClick={() => open('room')}>

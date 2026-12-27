@@ -4,7 +4,13 @@ Rehearse Lift helps you practise a job interview aloud with a pixel interviewer.
 
 ![Rehearse Lift homepage with a pixel interviewer and controls to start an interview or prepare questions](docs/screenshots/home.png)
 
-Open the Dashboard to find preparation, tests, interview reports, history and research. Company resources and speaking guidance have their own pages. See the [40-point change and verification log](docs/REVIEW.md) for the changes, test coverage and remaining limits.
+Open **Dashboard** from the homepage to start a mock, resume a private test or work through your roadmap. Select a score bar to inspect an interview and open its report when available. The dashboard uses saved data from the current local profile. A new profile starts with an empty chart.
+
+![Dashboard with a pixel workstation, practice clock, interview progress and roadmap](docs/screenshots/dashboard.png)
+
+The 5, 15 and 25 minute practice timer follows you between study pages in the same tab. Pause, resume or reset it from Dashboard. Interviews and timed papers run on independent clocks. The homepage explains the interview scoring weights and the difference between scored answers and delivery feedback.
+
+See the [40-point change and verification log](docs/REVIEW.md) for the review checklist and browser tests.
 
 ## What you can practise
 

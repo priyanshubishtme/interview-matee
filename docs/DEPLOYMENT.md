@@ -26,3 +26,9 @@ Shared assessments use SQLite. The API creates the file at `~/.rehearse-lift/ass
 Open Questions and generate a sheet with the sample resume in bank-only mode. This checks the frontend, CORS, parsing and interview preview together. Start a short interview, grant device permissions, finish, open History and replay the recording on the same browser and origin. If the API health check succeeds but the sheet fails, check the built frontend’s API URL and the exact origin allowed by the API.
 
 Local browser accounts organize practice data on one device. Before offering a publicly reachable provider-funded API, put server-side access and spending controls in place. [Key handling and deployment boundaries](API_KEYS_AND_STORAGE.md)
+
+### Dashboard and timer checks
+
+1. Open `/?view=dashboard` in a clean browser profile. Check the empty score state. Start a five-minute practice timer, open Question prep and navigate to the cheat sheet. Reload that page and return via the countdown. The time should reflect the same deadline.
+2. Open a private timed test and start it. Return to Dashboard and verify the separate test countdown. Resume the paper. Pausing the personal timer must leave the test deadline unchanged.
+3. After a scored interview, inspect its chart bar, open the report, then reload. Confirm the same session stays selected. Verify playback for a session with a retained recording.

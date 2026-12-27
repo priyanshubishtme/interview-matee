@@ -151,6 +151,42 @@ export default function LandingPage({ section, onNavigate, onStatusChange }) {
         </div>
       </section>
       <Walkthrough persona={persona} />
+      <section className="home-rubric" aria-labelledby="scoring-title">
+        <div>
+          <p className="eyebrow">How scoring works</p>
+          <h2 id="scoring-title">Know what to practise next</h2>
+          <p className="qt-body">
+            After the last question, compare your words with the concepts each answer should cover.
+            Replay the weakest answer, add one concrete example and try again.
+          </p>
+          <button className="text-sm text-[#d1b4ff] mt-5" onClick={() => onNavigate('research')}>
+            Explore the research →
+          </button>
+        </div>
+        <div className="rubric-weights">
+          <h3>Answer quality</h3>
+          <div aria-hidden="true">
+            <span />
+            <span />
+          </div>
+          <dl>
+            <div>
+              <dt>55%</dt>
+              <dd>
+                <strong>Technical depth</strong> Explain how your solution works and why you chose
+                it.
+              </dd>
+            </div>
+            <div>
+              <dt>45%</dt>
+              <dd>
+                <strong>Relevance</strong> Address the prompt with evidence from your experience.
+              </dd>
+            </div>
+          </dl>
+          <p>Speech pace, pauses and camera events stay separate from this score.</p>
+        </div>
+      </section>
       <section id="showcase" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-14">
         <div className="workspace-heading">
           <div>

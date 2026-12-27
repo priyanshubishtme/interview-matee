@@ -83,8 +83,9 @@ export default function ReportPage({
   const previousReport = useMemo(() => {
     if (!activeReport) return null;
     const idx = savedReports.findIndex((r) => r.session_id === activeReport.session_id);
-    if (idx >= 0 && savedReports[idx + 1]) return savedReports[idx + 1];
-    return savedReports.find((r) => r.session_id !== activeReport.session_id) || null;
+    return idx < 0
+      ? null
+      : savedReports.slice(idx + 1).find((r) => Number.isFinite(r.overall_score)) || null;
   }, [activeReport, savedReports]);
 
   const handleCopySummary = async () => {

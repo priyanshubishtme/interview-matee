@@ -127,7 +127,14 @@ function ProgressAreaChart({ points }) {
   );
 }
 
-export default function HistoryPage({ section, onPage, onOpenReport, onStartNew, onStatusChange }) {
+export default function HistoryPage({
+  replayId,
+  section,
+  onPage,
+  onOpenReport,
+  onStartNew,
+  onStatusChange,
+}) {
   const showProgress = section === 'progress';
   const setShowProgress = (value) => onPage(value ? 'progress' : 'sessions');
   const [query, setQuery] = useState('');
@@ -188,9 +195,9 @@ export default function HistoryPage({ section, onPage, onOpenReport, onStartNew,
 
   useEffect(() => {
     onStatusChange?.('ready');
-    refresh();
+    refresh(replayId);
     return () => revokeUrl();
-  }, [onStatusChange]);
+  }, [onStatusChange, replayId]);
 
   const handleVideoLoadedMetadata = (e) => {
     const vid = e.currentTarget;
@@ -485,6 +492,11 @@ export default function HistoryPage({ section, onPage, onOpenReport, onStartNew,
             </section>
           ) : (
             <div className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
+              {replayId && !sessions.some((item) => item.session_id === replayId) && (
+                <p role="status" className="text-amber-200 lg:col-span-2">
+                  This interview is no longer saved here. Choose another session below.
+                </p>
+              )}
               <aside
                 aria-label="Saved sessions list"
                 className="space-y-3 lg:max-h-[78vh] lg:overflow-y-auto lg:sticky lg:top-24"

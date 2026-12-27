@@ -2,7 +2,9 @@ import Modal from './components/Modal';
 import Account from './components/Account';
 import { currentAccount } from './lib/account';
 import React, { useState } from 'react';
-import Navbar from './components/Navbar';
+import Navbar, { WorkspaceNav } from './components/Navbar';
+import { usePracticeTimer } from './components/PracticeTimer';
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
 const ResumePage = React.lazy(() => import('./pages/ResumePage'));
 const TestsPage = React.lazy(() => import('./pages/TestsPage'));
 const AssessmentsPage = React.lazy(() => import('./pages/AssessmentsPage'));
@@ -41,6 +43,12 @@ function getInitialRoute() {
   return 'landing';
 }
 
+// Keep report selection in this history entry, out of URLs and server logs.
+function reportForEntry() {
+  const reports = loadReports();
+  const id = history.state?.reportId;
+  return id ? reports.find((r) => r.session_id === id) || null : reports[0] || null;
+}
 export default function App() {
   const [revision, setRevision] = useState(0);
   return (
@@ -57,6 +65,7 @@ function Studio({ signedIn, onAccountChange }) {
   const [route, setRoute] = useState(
     signedIn && getInitialRoute() !== 'tests' ? 'profile' : getInitialRoute,
   );
+  const timer = usePracticeTimer();
   const [login, setLogin] = useState(false);
   const [section, setSection] = useState(() => new URLSearchParams(location.search).get('page'));
   const [status, setStatus] = useState('ready');
@@ -90,7 +99,7 @@ function Studio({ signedIn, onAccountChange }) {
         },
       },
   );
-  const [activeReport, setActiveReport] = useState(() => loadReports()[0] || null);
+  const [activeReport, setActiveReport] = useState(reportForEntry);
 
   React.useEffect(() => {
     if (signedIn && getInitialRoute() !== 'tests') history.replaceState(null, '', '?view=profile');
@@ -107,12 +116,18 @@ function Studio({ signedIn, onAccountChange }) {
       setJustFinished(false);
       setSection(new URLSearchParams(location.search).get('page'));
       window.scrollTo({ top: 0, behavior: 'instant' });
+      if (getInitialRoute() === 'report') setActiveReport(reportForEntry());
       setRoute(getInitialRoute());
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, [route]);
 
+  React.useEffect(() => {
+    if (route === 'report' && activeReport) {
+      history.replaceState({ ...history.state, reportId: activeReport.session_id }, '');
+    }
+  }, [route, section, activeReport]);
   const navigate = (nextRoute, sectionId = null, topic = '') => {
     if (nextRoute !== 'interview' && nextRoute !== 'check' && liveMediaStream) {
       liveMediaStream.getTracks().forEach((t) => t.stop());
@@ -148,59 +163,18 @@ function Studio({ signedIn, onAccountChange }) {
         </Modal>
       )}
       {!['landing', 'interview', 'check', 'setup'].includes(route) && (
-        <header className="relative z-40 border-b border-white/10 bg-[#0c0b11] print:hidden">
-          <nav
-            aria-label="Workspace navigation"
-            className="mx-auto max-w-6xl flex items-center gap-4 px-5 py-4"
-          >
-            <button
-              className="rounded-lg px-3 py-2 bg-white/10 text-sm"
-              onClick={() => navigate(route === 'dashboard' ? 'landing' : 'dashboard')}
-            >
-              ← {route === 'dashboard' ? 'Home' : 'Dashboard'}
-            </button>
-            <span className="font-semibold hidden sm:block">
-              Rehearse <span className="text-[#e1f534]">Lift</span>
-            </span>
-            <button className="ml-auto text-sm text-white/70" onClick={() => navigate('profile')}>
-              {currentAccount() ? 'Profile' : 'Sign in'}
-            </button>
-          </nav>
-        </header>
+        <WorkspaceNav route={route} section={section} onNavigate={navigate} timer={timer} />
       )}
       {route === 'dashboard' && (
-        <main className="qt-page py-10">
-          <div className="mx-auto max-w-6xl space-y-8">
-            <header>
-              <p className="qt-caption text-[#cba6e8]">YOUR WORKSPACE</p>
-              <h1 className="qt-display mt-2">Your preparation dashboard</h1>
-              <p className="qt-body mt-3">Choose where you would like to begin.</p>
-            </header>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ['Start interview', 'Practise aloud and receive a report.', 'setup'],
-                ['Resume & ATS', 'Review your resume against a role.', 'resume'],
-                ['Question prep', 'Prepare questions for your next interview.', 'questions'],
-                ['Timed tests', 'Practise aptitude, DSA and coding.', 'tests'],
-                ['Assessments', 'Build a test and review candidates.', 'assessments'],
-                ['Report', 'Review answers and next steps.', 'report'],
-                ['History', 'Revisit recordings and progress.', 'history'],
-                ['Roadmap', 'Choose your practice topics.', 'resume', 'roadmap'],
-                ['Research & settings', 'Read guidance and manage providers.', 'research'],
-              ].map(([title, description, destination, page]) => (
-                <button
-                  key={title}
-                  onClick={() => navigate(destination, page)}
-                  className="qt-panel p-6 text-left hover:border-[#cba6e8]"
-                >
-                  <span className="text-[#cba6e8] float-right">↗</span>
-                  <h2 className="text-lg font-semibold">{title}</h2>
-                  <p className="qt-body mt-2">{description}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        </main>
+        <Dashboard
+          timer={timer}
+          onNavigate={navigate}
+          onReport={(report) => {
+            setActiveReport(report);
+            setSavedWithVideo(false);
+            navigate('report');
+          }}
+        />
       )}
       {route === 'resume' && (
         <ResumePage section={section} report={activeReport} onNavigate={navigate} />
@@ -280,7 +254,10 @@ function Studio({ signedIn, onAccountChange }) {
             setJustFinished(false);
             setActiveReport(r);
           }}
-          onOpenHistory={() => navigate('history')}
+          onOpenHistory={() => {
+            navigate('history');
+            history.replaceState({ ...history.state, replayId: activeReport?.session_id }, '');
+          }}
           onPracticeAgain={() => navigate('setup')}
           onStatusChange={setStatus}
         />
@@ -288,6 +265,7 @@ function Studio({ signedIn, onAccountChange }) {
 
       {route === 'history' && (
         <HistoryPage
+          replayId={history.state?.replayId}
           section={section}
           onPage={(name) => navigate('history', name)}
           onOpenReport={(r) => {

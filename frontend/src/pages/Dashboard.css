@@ -1,0 +1,492 @@
+.workspace {
+  padding-block: clamp(1.4rem, 3vw, 2.6rem) 4rem;
+  --orchid: #d1b4ff;
+  --soft: #b4b1c1;
+}
+.desk-heading,
+.running-test {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.desk-heading h2,
+.desk-link,
+.desk-tag,
+.run-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.desk-heading h2,
+.desk-tools-title {
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+.desk-heading h2 svg,
+.desk-tag,
+.desk-plan .desk-link {
+  color: var(--orchid);
+}
+.desk-heading > span,
+.desk-link,
+.desk-card p,
+.stat-line span,
+.desk-tools small {
+  font-size: 0.85rem;
+  color: var(--soft);
+  line-height: 1.55;
+}
+.desk-link:hover {
+  color: white;
+  text-decoration: underline;
+}
+.desk-title {
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.desk-title h1 {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.68fr) minmax(330px, 1fr);
+  gap: 1.15rem;
+  align-items: stretch;
+}
+.desk-card {
+  border-radius: 1.2rem;
+  padding: clamp(1.15rem, 2.2vw, 1.65rem);
+  background: linear-gradient(130deg, #181720, #0e0e15);
+  border: 1px solid #ffffff1c;
+}
+.mock-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 78% 70%, #433466, transparent 59%),
+    linear-gradient(115deg, #20192f, #15131e);
+  border-color: #c6a1ff44;
+}
+.pixel-desk {
+  position: absolute;
+  right: 0;
+  width: 51%;
+  z-index: -1;
+  bottom: 7%;
+}
+.mock-info {
+  max-width: 58%;
+}
+.mock-info h2 {
+  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+  margin: 0.85rem 0 0.5rem;
+  text-wrap: balance;
+}
+.mock-info p {
+  color: #d8d0e1;
+}
+.mock-info button {
+  margin-top: 1.6rem;
+}
+.desk-tag {
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-sound path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sound-steps 1.2s steps(5) infinite alternate;
+  }
+}
+@keyframes sound-steps {
+  to {
+    transform: scaleY(0.28);
+  }
+}
+.clock-face,
+.timer-buttons > div,
+.range-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.clock-face {
+  gap: clamp(0.8rem, 2vw, 2rem);
+  margin: 1rem 0;
+  justify-content: space-around;
+}
+.clock-dial {
+  width: min(45%, 8.5rem);
+  flex: none;
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.clock-dial svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 5;
+  color: var(--interactive);
+}
+.clock-dial strong {
+  font-size: clamp(1.44rem, 2.4vw, 1.9rem);
+  line-height: 1.25;
+  font-weight: 550;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.clock-dial small {
+  font-size: 0.73rem;
+  color: var(--soft);
+}
+.reset-clock {
+  padding: 0.45rem;
+  color: var(--soft);
+  border-radius: 9px;
+  background: #ffffff08;
+}
+.timer-buttons {
+  width: 52%;
+  max-width: 12rem;
+}
+.timer-buttons > div button,
+.range-buttons button {
+  flex: 1;
+  font-size: 0.79rem;
+  min-height: 36px;
+  color: #ccc8d7;
+  background: #ffffff07;
+  border-radius: 0.55rem;
+  border: 1px solid transparent;
+}
+.range-buttons button {
+  padding: 0 0.65rem;
+  white-space: nowrap;
+}
+.workspace .desk-card button[aria-pressed='true'] {
+  color: var(--orchid);
+  border-color: #d1b4ff66;
+  background: #d1b4ff13;
+}
+.run-clock {
+  justify-content: center;
+  width: 100%;
+  border-radius: 0.7rem;
+  margin-top: 0.7rem;
+  padding: 0.7rem 0.35rem;
+  font-size: 0.9rem;
+  background: #292633;
+  border: 1px solid #ffffff26;
+  font-weight: 550;
+}
+.run-clock:hover,
+.reset-clock:hover {
+  background: #3a3546;
+}
+.study-clock > p {
+  font-size: 0.8rem;
+}
+.progress-card,
+.desk-plan {
+  display: flex;
+  flex-direction: column;
+}
+.stat-line {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 1.35rem 0;
+  gap: 0.5rem;
+}
+.stat-line strong {
+  display: block;
+  font-size: 1.65rem;
+  line-height: 1.4;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.stat-line > div + div {
+  border-left: 1px solid #ffffff17;
+  padding-left: 1rem;
+}
+.first-score {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #08080f80;
+  padding: 1.2rem;
+  border: 1px dashed #d1b4ff35;
+  border-radius: 0.85rem;
+  flex: 1;
+}
+.first-score svg {
+  color: var(--orchid);
+  flex-shrink: 0;
+}
+.first-score strong,
+.desk-tools strong,
+.desk-plan h3 {
+  display: block;
+  font-weight: 550;
+  font-size: 0.98rem;
+  margin-bottom: 0.25rem;
+}
+.plan-blocks {
+  display: flex;
+  gap: 0.32rem;
+  margin: 1.5rem 0 0.65rem;
+}
+.plan-blocks span {
+  height: 7px;
+  flex: 1;
+  border-radius: 2px;
+  background: #393641;
+}
+.plan-blocks .complete {
+  background: #6de3bd;
+}
+.desk-plan h3 {
+  margin-top: 1.2rem;
+}
+.desk-plan > .desk-link {
+  margin-top: auto;
+  padding-top: 1rem;
+  align-self: start;
+}
+.desk-tools-title {
+  margin: 1.9rem 0 1rem;
+}
+.desk-tools {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+}
+.desk-tools button {
+  border-radius: 0.9rem;
+  padding: 1.15rem 1rem;
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.85rem;
+  background: #111118;
+  border: 1px solid #ffffff17;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.desk-tools button:hover {
+  border-color: #ba99ff66;
+  background: #1c1926;
+}
+.desk-tools svg {
+  flex: none;
+  color: var(--orchid);
+  margin-top: 0.15rem;
+}
+.desk-tools svg:last-child {
+  margin-left: auto;
+  color: #a4a0ad;
+}
+.desk-tools small {
+  display: block;
+  font-size: 0.79rem;
+}
+.score-bars {
+  height: 110px;
+  display: flex;
+  gap: 2px;
+  margin: 0.5rem 0 0.5rem 2rem;
+  position: relative;
+  background: linear-gradient(#ffffff1c 1px, transparent 1px) 0 0/100% 50%;
+  border-bottom: 1px solid #ffffff1c;
+}
+.scale {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  font-size: 0.7rem;
+  text-align: right;
+  color: var(--soft);
+  position: absolute;
+  left: -2rem;
+  top: -0.45rem;
+  bottom: -0.45rem;
+}
+.score-bars button {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  background: none !important;
+}
+.score-bars button span {
+  width: min(64%, 2.4rem);
+  min-height: 3px;
+  border-radius: 4px 4px 0 0;
+  background: #bf9bea;
+}
+.score-bars button[aria-pressed='true'] span,
+.score-bars button:hover span {
+  background: var(--interactive);
+}
+.running-test {
+  border-radius: 0.8rem;
+  background: #e1f53410;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.running-test span {
+  font-variant-numeric: tabular-nums;
+  color: var(--interactive);
+}
+.running-test button {
+  margin-left: auto;
+  text-decoration: underline;
+}
+@media (max-width: 1000px) {
+  .desk-tools {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stat-line {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stat-line > div:nth-child(3) {
+    border: none;
+    padding: 0;
+  }
+  .pixel-desk {
+    width: 45%;
+    bottom: 15%;
+  }
+  .mock-info {
+    max-width: 66%;
+  }
+}
+@media (max-width: 760px) {
+  .desk-grid {
+    grid-template-columns: 1fr;
+  }
+  .desk-title > .desk-link {
+    display: none;
+  }
+  .mock-card {
+    min-height: 14rem;
+  }
+  .pixel-desk {
+    width: min(47%, 17rem);
+    bottom: 12%;
+  }
+  .mock-info {
+    max-width: 62%;
+  }
+  .timer-buttons {
+    max-width: 15rem;
+  }
+  .clock-face {
+    margin: 0.75rem 0;
+  }
+  .clock-dial {
+    width: 7rem;
+  }
+  .stat-line {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stat-line > div + div {
+    border: 0;
+    padding: 0;
+  }
+  .stat-line span {
+    font-size: 0.72rem;
+    display: block;
+    line-height: 1.2;
+  }
+  .desk-tools button {
+    flex-direction: column;
+    position: relative;
+  }
+  .desk-tools svg:last-child {
+    position: absolute;
+    right: 1rem;
+  }
+  .desk-tools strong {
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 430px) {
+  .stat-line {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk-heading h2 {
+    font-size: 0.99rem;
+  }
+  .range-buttons button {
+    padding: 0 0.4rem;
+    font-size: 0.72rem;
+  }
+  .mock-info {
+    max-width: 100%;
+  }
+  .mock-info h2 {
+    max-width: 85%;
+  }
+  .mock-info p {
+    max-width: 70%;
+  }
+  .pixel-desk {
+    bottom: 5%;
+    width: 42%;
+  }
+  .mock-info button {
+    font-size: 0.84rem;
+    padding-inline: 0.75rem;
+    margin-top: 2.25rem;
+  }
+  .desk-tools button {
+    padding: 0.9rem;
+  }
+}
+
+.chart-dates {
+  margin-left: 2rem;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--soft);
+}
+.desk-plan p.upcoming {
+  margin: 1rem 0 0;
+  padding: 0.8rem 0 0;
+  border-top: 1px solid #ffffff15;
+  color: var(--orchid);
+}
+@media (max-width: 410px) {
+  .progress-card .desk-heading {
+    flex-wrap: wrap;
+  }
+  .mock-info h2 {
+    text-wrap: initial;
+    max-width: 100%;
+  }
+  .mock-info p {
+    max-width: 100%;
+  }
+}

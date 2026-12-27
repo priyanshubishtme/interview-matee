@@ -1245,3 +1245,325 @@ dialog[aria-label='Question preview'] pre {
     display: none;
   }
 }
+
+.studio-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #0b0a10;
+  border-bottom: 1px solid #ffffff17;
+}
+.studio-links {
+  height: 64px;
+  margin: auto;
+  width: min(var(--page-width), 100% - var(--gutter) * 2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: relative;
+}
+.studio-routes,
+.studio-actions,
+.studio-actions button,
+.brand-home {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.studio-routes button,
+.studio-actions button,
+.studio-menu button,
+.practice-links button {
+  min-height: 40px;
+  white-space: nowrap;
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 0 0.68rem;
+  color: #c5c2d1;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+.studio-links button:hover,
+.practice-links button:hover {
+  color: white;
+  background: #ffffff0d;
+}
+.studio-routes button[aria-current],
+.practice-links button[aria-current] {
+  background: #e1f53412;
+  color: var(--interactive);
+}
+.studio-actions .user-link {
+  border: 1px solid #ffffff1f;
+}
+.studio-actions .clock-link {
+  color: var(--interactive);
+  font-variant-numeric: tabular-nums;
+}
+.studio-menu {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  width: min(100%, 16rem);
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  max-height: 75dvh;
+  overflow: auto;
+  background: #15141c;
+  border-radius: 1rem;
+  box-shadow: 0 18px 46px #0009;
+  border: 1px solid #ffffff20;
+}
+.studio-menu button {
+  text-align: left;
+}
+.practice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: -0.4rem 0 1.5rem;
+  padding: 0.4rem;
+  background: #111118;
+  border: 1px solid #ffffff14;
+  border-radius: 0.9rem;
+}
+.practice-links button {
+  flex: auto;
+}
+@media (min-width: 1101px) {
+  .studio-menu button:nth-child(-n + 4) {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .studio-routes .extra-route {
+    display: none;
+  }
+}
+@media (max-width: 810px) {
+  .studio-links {
+    gap: 0.25rem;
+  }
+  .studio-routes button,
+  .studio-actions button {
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
+  }
+  .practice-links {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .practice-links button {
+    padding: 0.3rem;
+    font-size: 0.8rem;
+    white-space: normal;
+  }
+}
+@media (max-width: 660px) {
+  .brand-home span span,
+  .user-link span {
+    display: none;
+  }
+  .studio-links {
+    width: calc(100% - 1rem);
+    height: 56px;
+  }
+  .studio-routes,
+  .studio-actions {
+    gap: 0.1rem;
+  }
+  .studio-routes button,
+  .studio-actions button {
+    padding: 0 0.4rem;
+    font-size: 0.78rem;
+  }
+  .studio-actions .clock-link svg {
+    display: none;
+  }
+  .studio-actions .user-link {
+    border: none;
+  }
+  .practice-links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 430px) {
+  .studio-actions:has(.clock-link) .user-link {
+    display: none;
+  }
+  .studio-links:has(.clock-link) .brand-home {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .brand-home {
+    display: none;
+  }
+  .studio-routes button,
+  .studio-actions button {
+    font-size: 0.73rem;
+    padding: 0 0.29rem;
+  }
+}
+@media print {
+  .practice-links,
+  .studio-nav {
+    display: none;
+  }
+}
+
+.home-rubric {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  align-items: center;
+  gap: 7%;
+  margin: 4rem auto 0;
+  max-width: var(--page-width);
+  padding: 3rem var(--gutter);
+  border-block: 1px solid #ffffff14;
+}
+.home-rubric h2 {
+  font-size: clamp(1.8rem, 3.2vw, 2.4rem);
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+  margin: 1rem 0;
+}
+.rubric-weights {
+  padding: var(--panel-pad);
+  border-radius: 1.25rem;
+  background: linear-gradient(120deg, #191621, #101015);
+  border: 1px solid #ffffff17;
+}
+.rubric-weights h3 {
+  font-size: 1.18rem;
+  font-weight: 550;
+}
+.rubric-weights > div {
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  gap: 5px;
+  margin: 1rem 0 1.4rem;
+}
+.rubric-weights span {
+  height: 10px;
+  background: var(--interactive);
+  border-radius: 3px;
+}
+.rubric-weights span + span {
+  background: #d1b4ff;
+}
+.rubric-weights dl > div {
+  display: flex;
+  gap: 1.2rem;
+  margin-bottom: 1rem;
+}
+.rubric-weights dt {
+  color: var(--interactive);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.rubric-weights dl > div + div dt {
+  color: #d1b4ff;
+}
+.rubric-weights dd {
+  font-size: 0.92rem;
+  color: #bdb9c8;
+}
+.rubric-weights strong {
+  color: white;
+  display: block;
+  font-weight: 550;
+}
+.rubric-weights p {
+  padding-top: 1rem;
+  border-top: 1px solid #ffffff1a;
+  color: #bdb9c8;
+  font-size: 0.83rem;
+}
+@media (max-width: 750px) {
+  .home-rubric {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    padding-block: 2rem;
+  }
+}
+
+.studio-menu :is(.mobile-home, .mobile-account) {
+  display: none;
+}
+@media (max-width: 430px) {
+  .studio-links:has(.clock-link) .studio-menu :is(.mobile-home, .mobile-account) {
+    display: block;
+  }
+}
+@media (max-width: 355px) {
+  .studio-menu .mobile-home {
+    display: block;
+  }
+}
+
+.paper-clock {
+  top: 65px;
+}
+.paper-clock strong,
+.session-clock {
+  position: relative;
+  white-space: nowrap;
+}
+.session-clock {
+  overflow: hidden;
+}
+.time-rail {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 2px;
+  background: #ffffff12;
+}
+.time-rail > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.paper-clock .time-rail {
+  bottom: -5px;
+}
+@media (max-width: 660px) {
+  .paper-clock {
+    top: 57px;
+  }
+  .paper-clock strong {
+    gap: 0.25rem;
+    font-size: 0.88rem;
+  }
+  .paper-clock .qt-btn-primary {
+    font-size: 0.82rem;
+    padding-inline: 0.7rem;
+  }
+  .live-header .session-clock {
+    gap: 0.5rem;
+    padding-inline: 0.4rem;
+  }
+}
+@media (max-width: 380px) {
+  .live-header .session-clock {
+    gap: 0.35rem;
+    font-size: 0.68rem;
+  }
+  .paper-clock strong svg {
+    display: none;
+  }
+}
+
+.live-header .session-clock > span.inline-flex {
+  white-space: normal;
+  line-height: 1.2;
+}
+.live-header .session-clock > [role='timer'] {
+  flex-shrink: 0;
+}

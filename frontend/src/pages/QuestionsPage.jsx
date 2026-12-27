@@ -391,29 +391,31 @@ export default function QuestionsPage({
                   }[section] || tab}
             </h1>
           </div>
-          <label className="qt-caption">
-            Practice area
-            <select
-              aria-label="Practice area"
-              className="qt-input mt-1"
+        </header>
+        <nav aria-label="Practice areas" className="practice-links">
+          {[
+            ['resume', 'Resume & job'],
+            ...(saved ? [['sheet', 'My sheet']] : []),
+            ['companies', 'Companies'],
+            ['companies-resources', 'PDF library'],
+            ['companies-speaking', 'Speaking guide'],
+            ['aptitude', 'Quick quiz'],
+            ['aptitude-list', 'Question list'],
+            ['aptitude-cheat', 'Cheat sheet'],
+          ].map(([id, title]) => (
+            <button
               disabled={busy}
-              value={section || 'resume'}
-              onChange={(e) => {
+              key={id}
+              aria-current={(section || 'resume') === id ? 'page' : undefined}
+              onClick={() => {
                 speaker.current?.stop();
-                onPage(e.target.value);
+                onPage(id);
               }}
             >
-              <option value="resume">Resume &amp; job</option>
-              {saved && <option value="sheet">My question sheet</option>}
-              <option value="companies">Company questions</option>
-              <option value="companies-resources">PDF library</option>
-              <option value="companies-speaking">Speaking guide</option>
-              <option value="aptitude">Aptitude practice</option>
-              <option value="aptitude-list">Question list</option>
-              <option value="aptitude-cheat">Cheat sheet</option>
-            </select>
-          </label>
-        </header>
+              {title}
+            </button>
+          ))}
+        </nav>
         {tab === 'Code Trial' && <Trial key={section} section={section} onPage={onPage} />}
         <div hidden={tab !== 'Companies'}>
           {tab === 'Companies' && <Guide section={section} onPage={onPage} />}

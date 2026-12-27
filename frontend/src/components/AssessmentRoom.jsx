@@ -193,6 +193,20 @@ export default function AssessmentRoom({ paper, items, onNew }) {
   const key = accountKey('assessment-attempt-' + paper.id);
   const [attempt, setAttempt] = useState(() => readSaved(key));
   const live = useRef(attempt);
+  // A private paper can be resumed from the dashboard while its original tab
+  // is open. Follow the latest saved answers and the original deadline.
+  useEffect(() => {
+    function sync(event) {
+      if (event.key !== key || !event.newValue) return;
+      const saved = readSaved(key);
+      if (!saved?.deadline || live.current?.report) return;
+      live.current = saved;
+      setAttempt(saved);
+      setNow(Date.now());
+    }
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [key]);
   const [now, setNow] = useState(Date.now);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -324,6 +338,7 @@ export default function AssessmentRoom({ paper, items, onNew }) {
       if (document.hidden) change({}, 'Tab hidden');
       tick();
     }
+    tick();
     const timer = setInterval(tick, 500);
     document.addEventListener('visibilitychange', visibility);
     return () => {
@@ -477,7 +492,7 @@ export default function AssessmentRoom({ paper, items, onNew }) {
   }
   return (
     <>
-      <header className="sticky top-[60px] z-20 flex gap-2 items-center border-b border-white/10 bg-[#0e0d14] py-3 px-2">
+      <header className="paper-clock sticky z-20 flex gap-2 items-center border-b border-white/10 bg-[#0e0d14] py-3 px-2">
         <div className="mr-auto flex-1 min-w-0">
           <h1 className="truncate text-sm sm:text-lg font-semibold">{paper.name}</h1>
           <p className="qt-caption">
@@ -486,6 +501,7 @@ export default function AssessmentRoom({ paper, items, onNew }) {
           </p>
         </div>
         <strong
+          role="timer"
           aria-label="Time remaining"
           className={
             'inline-flex items-center gap-2 font-mono ' +
@@ -494,7 +510,15 @@ export default function AssessmentRoom({ paper, items, onNew }) {
         >
           <Clock size={17} />
           {elapsed(remaining)}
+          <span className="time-rail" aria-hidden="true">
+            <span
+              style={{ width: Math.min(100, (100 * remaining) / (paper.minutes * 60)) + '%' }}
+            />
+          </span>
         </strong>
+        <span className="sr-only" role="status">
+          {remaining === 0 ? 'Time is up' : remaining <= 60 ? 'One minute or less remaining' : ''}
+        </span>
         <button
           disabled={!!busy}
           className="qt-btn-primary"
