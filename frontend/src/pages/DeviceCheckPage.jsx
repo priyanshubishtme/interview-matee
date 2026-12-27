@@ -84,12 +84,40 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
   const micTestRef = useRef(null);
   const handedOffRef = useRef(false);
 
+  const deviceListeners = useRef(null);
   const stopStream = () => {
+    deviceListeners.current?.abort();
     if (handedOffRef.current) return;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+  };
+
+  // A stream can stay active after losing either track. Require live frames as
+  // well as permission, including at the instant the room takes ownership.
+  const checkDevices = (stream) => {
+    if (!stream || stream !== streamRef.current || handedOffRef.current) return false;
+    const video = videoRef.current;
+    const live = (track) => track.readyState === 'live' && track.enabled && !track.muted;
+    const camera =
+      stream.getVideoTracks().some(live) &&
+      video?.srcObject === stream &&
+      !video.paused &&
+      video.readyState >= 2 &&
+      video.videoWidth > 2 &&
+      video.videoHeight > 2;
+    const mic = stream.getAudioTracks().some(live);
+    setCameraOk(Boolean(camera));
+    setMicOk(mic);
+    setPermissionError(
+      !camera
+        ? 'No camera picture. Check the camera and retry.'
+        : !mic
+          ? 'No microphone signal. Check your input device and retry.'
+          : '',
+    );
+    return camera && mic;
   };
 
   const requestDevices = async () => {
@@ -119,17 +147,18 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
       }
       streamRef.current = stream;
 
-      const hasVideo = stream.getVideoTracks().length > 0;
-      const hasAudio = stream.getAudioTracks().length > 0;
-      setCameraOk(hasVideo);
-      setMicOk(hasAudio);
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => {});
+      const video = videoRef.current;
+      if (!video) throw new Error('Camera preview unavailable');
+      const refresh = () => checkDevices(stream);
+      deviceListeners.current = new AbortController();
+      for (const track of stream.getTracks()) {
+        for (const event of ['ended', 'mute', 'unmute'])
+          track.addEventListener(event, refresh, { signal: deviceListeners.current.signal });
       }
-
+      video.srcObject = stream;
+      await video.play();
       if (id !== deviceRequest.current || handedOffRef.current) return;
+      checkDevices(stream);
       // Live real-time mic time-domain waveform & RMS quality analysis
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const src = audioCtx.createMediaStreamSource(stream);
@@ -435,7 +464,7 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
   const canStart = cameraOk && micOk;
 
   const handleEnterRoom = () => {
-    if (!canStart) return;
+    if (!canStart || !checkDevices(streamRef.current)) return;
     // Unlock audio element synchronously on click gesture so AI voice ALWAYS plays after async TTS fetch!
     unlockAudio();
     // Synchronous user-gesture fullscreen request
@@ -476,7 +505,7 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
           <div className="mb-6">
             <EdgeCaseBanner
               kind="permission"
-              title="Permission needed"
+              title="Check your devices"
               message={permissionError}
               actionLabel="Retry Check"
               onAction={requestDevices}
@@ -490,6 +519,8 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
             <div className="relative aspect-video w-full overflow-hidden rounded-[12px] bg-[#0a0a0d]">
               <video
                 ref={videoRef}
+                onPlaying={() => checkDevices(streamRef.current)}
+                onResize={() => checkDevices(streamRef.current)}
                 muted
                 playsInline
                 autoPlay

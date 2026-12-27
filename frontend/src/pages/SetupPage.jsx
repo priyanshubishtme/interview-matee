@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { getActiveUserKeyProviders, parseResumeFile, parseResumeText } from '../lib/api';
 import { getCoachingMemoryPayload, getTopWeakKeywords, loadProfile } from '../lib/profile';
-import { playVoicePreview } from '../lib/speech';
+import { createSpeaker, unlockAudio } from '../lib/speech';
 import { loadSetupDraft, saveSetupDraft } from '../lib/storage';
 
 const LENGTH_OPTIONS = [
@@ -232,14 +232,33 @@ export default function SetupPage({
     }
   };
 
+  const previewSpeaker = useRef(null);
+  useEffect(() => {
+    setPreviewingVoice(false);
+    return () => {
+      previewSpeaker.current?.stop();
+      previewSpeaker.current = null;
+    };
+  }, [step, voice]);
+
   const handlePreviewVoice = async () => {
+    if (previewSpeaker.current) {
+      previewSpeaker.current.stop();
+      previewSpeaker.current = null;
+      setPreviewingVoice(false);
+      return;
+    }
+    unlockAudio();
+    const speaker = createSpeaker();
+    previewSpeaker.current = speaker;
     setPreviewingVoice(true);
     try {
-      await playVoicePreview(voice, `Welcome. Which project best shows how you solve problems?`);
-    } catch {
-      // silent
+      await speaker.speak('Welcome. Which project best shows how you solve problems?', { voice });
     } finally {
-      setPreviewingVoice(false);
+      if (previewSpeaker.current === speaker) {
+        previewSpeaker.current = null;
+        setPreviewingVoice(false);
+      }
     }
   };
 
@@ -308,7 +327,7 @@ export default function SetupPage({
                   key={num}
                   aria-current={active ? 'step' : undefined}
                   type="button"
-                  disabled={parsing || previewingVoice || num > step || (num > 1 && !role.trim())}
+                  disabled={parsing || num > step || (num > 1 && !role.trim())}
                   onClick={() => setStep(num)}
                   className={`flex min-h-[58px] flex-col justify-between rounded-[14px] border px-1 sm:px-3 py-2.5 text-left transition ${
                     active
@@ -515,11 +534,11 @@ export default function SetupPage({
                   <button
                     type="button"
                     onClick={handlePreviewVoice}
-                    disabled={previewingVoice}
+                    aria-pressed={previewingVoice}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[10px] border border-[var(--interactive)]/40 bg-[var(--interactive)]/12 px-3 text-[0.8rem] font-medium text-[var(--interactive)] transition hover:bg-[var(--interactive)]/20 disabled:opacity-50"
                   >
                     <Volume2 size={14} aria-hidden="true" />
-                    {previewingVoice ? 'Playing...' : 'Preview Voice'}
+                    {previewingVoice ? 'Stop preview' : 'Preview Voice'}
                   </button>
                 </div>
 
@@ -531,6 +550,8 @@ export default function SetupPage({
                       <button
                         key={key}
                         type="button"
+                        aria-pressed={active}
+                        aria-label={item.label}
                         onClick={() => switchPersona(key)}
                         className={`flex flex-col items-center gap-2.5 rounded-[14px] border p-3 text-center transition ${
                           active
@@ -546,7 +567,10 @@ export default function SetupPage({
                           />
                         </div>
                         <div>
-                          <p className="text-[0.9rem] font-medium text-white">{item.label}</p>
+                          <p className="text-[0.9rem] font-medium text-white capitalize">
+                            {key}
+                            <span className="hidden sm:inline"> Interviewer</span>
+                          </p>
                           <p className="qt-caption">{item.subtitle}</p>
                         </div>
                       </button>
@@ -923,7 +947,7 @@ export default function SetupPage({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              disabled={parsing || previewingVoice}
+              disabled={parsing}
               onClick={() => {
                 if (step > 1) setStep(step - 1);
                 else onNavigate('dashboard');
@@ -931,7 +955,8 @@ export default function SetupPage({
               }}
               className="qt-btn-secondary min-h-[40px]"
             >
-              <ArrowLeft size={14} aria-hidden="true" /> {step === 1 ? 'Back to dashboard' : 'Back'}
+              <ArrowLeft size={14} aria-hidden="true" /> Back
+              {step === 1 && <span className="hidden sm:inline"> to dashboard</span>}
             </button>
             <span className="qt-caption hidden sm:block max-w-[35vw] truncate">
               <span className="text-white">{role || 'Role'}</span> · {lengthMinutes}m · {difficulty}{' '}
@@ -940,7 +965,7 @@ export default function SetupPage({
           </div>
           <button
             type="button"
-            disabled={previewingVoice || (step === 4 && (!canStartCheck || parsing))}
+            disabled={step === 4 && (!canStartCheck || parsing)}
             onClick={handleContinueBar}
             className="qt-btn-primary min-h-[42px] flex-1 sm:flex-none"
           >

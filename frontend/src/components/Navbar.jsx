@@ -117,7 +117,7 @@ export default function Navbar({
         </button>
 
         {route !== 'setup' && route !== 'check' && (
-          <div className="flex items-center">
+          <div className="ml-auto md:ml-0 flex items-center">
             <button
               type="button"
               onClick={() => {

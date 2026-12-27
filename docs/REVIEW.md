@@ -105,3 +105,20 @@ node frontend/tests/review.cjs
 ```
 
 For a production preview set `STUDIO_URL` to the local preview address. The script checks research navigation, library filters and preview, the selected aptitude topic, a new test tab, company downloads and failed resume recovery. It is separate from the full recorded mock described above.
+
+### Checking the pixel interviewer and recording
+
+Run the room smoke test with the same local preview, API and Playwright configuration.
+
+```powershell
+node frontend/tests/room.cjs
+```
+
+The test opens a temporary Edge profile, creates a moving test pattern and uses a simulated microphone. It requests both voice samples through the app's TTS endpoint and checks that playback starts. This needs the voice service to be reachable. It uses the question bank for the mock. A simulated browser recognizer exercises mute and a recognition error, then the test submits typed answers. No personal resume or API key is needed.
+
+- The homepage check switches portraits on the same WebGL canvas. It checks the three preview steps while resizing and with reduced motion enabled.
+- Device check rejects a stopped camera even when the microphone still works. Retry obtains a fresh stream. Switching the question to replay preserves the typed draft.
+- The recording check covers four turns across phone, tablet, desktop and short landscape layouts. It checks report generation, opens History and plays the saved video with sound muted.
+- A missing face is expected with the moving bar. Test real framing, multiple people, phones and speech recognition separately. The browser test cannot determine whether a voice sounds natural or a detector is accurate in a particular room.
+
+![Interview room with a simulated moving camera feed and typed fallback](screenshots/room.png)

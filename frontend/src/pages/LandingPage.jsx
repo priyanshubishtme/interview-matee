@@ -270,35 +270,49 @@ function Walkthrough({ persona }) {
   const [typed, setTyped] = useState(0);
   const question = 'How did you make the dashboard load faster?';
   useEffect(() => {
-    const items = ref.current.querySelectorAll('[data-scene]');
-    if (
-      !window.IntersectionObserver ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setTyped(question.length);
-      return;
-    }
+    const items = Array.from(ref.current.querySelectorAll('[data-scene]'));
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let timer;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const index = Number(entry.target.dataset.scene);
-          setStage(index);
-          if (index === 0 && !timer) {
-            let i = 0;
-            timer = setInterval(() => {
-              setTyped(++i);
-              if (i >= question.length) clearInterval(timer);
-            }, 42);
-          }
-        }
-      },
-      { rootMargin: '-32% 0px -32% 0px' },
-    );
-    items.forEach((el) => observer.observe(el));
+    let frame;
+    let count = 0;
+    const update = () => {
+      frame = null;
+      const bounds = items.map((item) => item.getBoundingClientRect());
+      const middle = window.innerHeight / 2;
+      const distance = (box) => Math.abs(box.top + box.height / 2 - middle);
+      const index = bounds.reduce(
+        (best, box, i) => (distance(box) < distance(bounds[best]) ? i : best),
+        0,
+      );
+      setStage(index);
+      if (motion.matches) {
+        count = question.length;
+        setTyped(count);
+      }
+      const typing =
+        count < question.length && bounds[0].top < window.innerHeight && bounds[0].bottom > 0;
+      if (!typing) {
+        clearInterval(timer);
+        timer = null;
+      } else if (!timer) {
+        timer = setInterval(() => {
+          setTyped(++count);
+          if (count >= question.length) clearInterval(timer);
+        }, 42);
+      }
+    };
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    wake();
+    window.addEventListener('scroll', wake, { passive: true });
+    window.addEventListener('resize', wake);
+    motion.addEventListener('change', wake);
     return () => {
-      observer.disconnect();
+      window.removeEventListener('scroll', wake);
+      window.removeEventListener('resize', wake);
+      motion.removeEventListener('change', wake);
+      cancelAnimationFrame(frame);
       clearInterval(timer);
     };
   }, []);
@@ -343,18 +357,26 @@ function Walkthrough({ persona }) {
                   >
                     <span aria-hidden="true">
                       {question.slice(0, typed)}
-                      <span className="text-[#e1f534]">▍</span>
+                      {typed < question.length && <span className="text-[#e1f534]">▍</span>}
                     </span>
                   </h3>
                 </div>
               ) : i === 1 ? (
                 <div className="flex flex-col sm:flex-row items-center gap-6 my-auto py-4">
-                  <img
-                    loading="lazy"
-                    alt="Interviewer"
-                    className="rounded-xl w-28 sm:w-2/5 aspect-square object-cover grayscale"
-                    src={'/models/interviewer-bust-' + persona + '.jpg'}
-                  />
+                  <div
+                    className="rounded-xl overflow-hidden shrink-0 w-36 sm:w-2/5 aspect-square bg-black"
+                    role="img"
+                    aria-label="Interviewer"
+                  >
+                    <React.Suspense fallback={null}>
+                      <ParticleBust
+                        className="h-full w-full"
+                        mode="preview"
+                        state="listening"
+                        persona={persona}
+                      />
+                    </React.Suspense>
+                  </div>
                   <div>
                     <p className="text-[#5fd6a8] text-sm">Your turn</p>
                     <div aria-hidden="true" className="my-4 h-10 flex items-center gap-1">

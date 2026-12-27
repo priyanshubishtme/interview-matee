@@ -45,7 +45,7 @@ const VERTEX_SHADER = `
     // Gentle living chest/shoulder breath
     if (uReducedMotion < 0.5) {
       float breath = sin(uTime * 1.25) * 0.012;
-      float shoulderMask = smoothstep(-0.28, -0.82, p.y);
+      float shoulderMask = 1.0 - smoothstep(-0.82, -0.28, p.y);
       p.y += breath * shoulderMask;
       p.z += breath * 0.65 * shoulderMask;
 
@@ -116,7 +116,8 @@ const VERTEX_SHADER = `
     if (uClickWave > 0.005 && uReducedMotion < 0.5) {
       float radius = (1.0 - uClickWave) * 1.75;
       float dClick = distance(ndc, uClickPos);
-      float ring = exp(-pow((dClick - radius) / 0.13, 2.0)) * uClickWave;
+      float delta = (dClick - radius) / 0.13;
+      float ring = exp(-delta * delta) * uClickWave;
       p.z += ring * 0.22;
       mvPos = modelViewMatrix * vec4(p, 1.0);
       clipPos = projectionMatrix * mvPos;
@@ -126,7 +127,7 @@ const VERTEX_SHADER = `
     // Subtle tactile cursor ripple on landing
     if (uHoverActive > 0.01 && uReducedMotion < 0.5) {
       float dist = distance(ndc, uMouse);
-      float glow = smoothstep(0.26, 0.0, dist) * uHoverActive;
+      float glow = (1.0 - smoothstep(0.0, 0.26, dist)) * uHoverActive;
       p.z += glow * 0.045;
       p.xy += normalize(ndc - uMouse + vec2(0.0001)) * glow * 0.012;
       mvPos = modelViewMatrix * vec4(p, 1.0);
@@ -169,9 +170,8 @@ function buildAmbientDust() {
   return geo;
 }
 
-function buildPortraitPointsFromImage(img, isLowPower) {
-  const cols = isLowPower ? 128 : 220;
-  const rows = isLowPower ? 128 : 220;
+function buildPortraitPointsFromImage(img, cols) {
+  const rows = cols;
 
   const canvas = document.createElement('canvas');
   canvas.width = cols;
@@ -281,6 +281,7 @@ export default function ParticleBust({
   onCharacterClick = null,
 }) {
   const containerRef = useRef(null);
+  const loadPortrait = useRef(null);
   const propsRef = useRef({ mode, state });
   propsRef.current = { mode, state };
 
@@ -288,9 +289,8 @@ export default function ParticleBust({
     const el = containerRef.current;
     if (!el) return undefined;
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let prefersReduced = motion.matches;
     const isLowPower =
       typeof window !== 'undefined' &&
       (window.innerWidth < 768 ||
@@ -301,14 +301,39 @@ export default function ParticleBust({
       renderer = new THREE.WebGLRenderer({
         antialias: false,
         alpha: true,
-        preserveDrawingBuffer: mode !== 'landing',
+        preserveDrawingBuffer: mode === 'interview',
         powerPreference: 'high-performance',
       });
     } catch {
-      el.style.background =
-        'center / contain no-repeat url(/models/interviewer-bust-' + persona + '.jpg)';
+      // Keep the same palette, square pixels and recording source without WebGL.
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      canvas.className = 'h-full w-full object-contain';
+      const ctx = canvas.getContext('2d');
+      el.appendChild(canvas);
+      loadPortrait.current = (img) => {
+        const geo = buildPortraitPointsFromImage(img, 128);
+        const { position, color } = geo.attributes;
+        ctx.clearRect(0, 0, 256, 256);
+        for (let i = 0; i < position.count; i++) {
+          ctx.fillStyle =
+            'rgb(' +
+            [color.getX(i), color.getY(i), color.getZ(i)]
+              .map((c) => Math.round(255 * c))
+              .join(',') +
+            ')';
+          ctx.fillRect(
+            Math.round((position.getX(i) / 2.55 + 0.5) * 254),
+            Math.round((0.5 - position.getY(i) / 2.55) * 254),
+            2,
+            2,
+          );
+        }
+        geo.dispose();
+      };
       return () => {
-        el.style.background = '';
+        loadPortrait.current = null;
+        canvas.remove();
       };
     }
 
@@ -342,7 +367,7 @@ export default function ParticleBust({
 
     const uniforms = {
       uTime: { value: 0 },
-      uPointSize: { value: isLowPower ? 2.05 : 2.95 },
+      uPointSize: { value: 1 },
       uMouthOpen: { value: 0 },
       uBlink: { value: 0 },
       uSpeakPulse: { value: 0 },
@@ -365,30 +390,45 @@ export default function ParticleBust({
       transparent: true,
       depthWrite: false,
       vertexColors: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
     });
 
     let portraitPoints = null;
-    let portraitGeo = null;
     let disposed = false;
-
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (disposed) return;
-      portraitGeo = buildPortraitPointsFromImage(img, isLowPower);
-      portraitPoints = new THREE.Points(portraitGeo, material);
-      scene.add(portraitPoints);
+    let source = null;
+    let columns = 0;
+    function fitPortrait(img) {
+      if (!img) return;
+      const height = renderer.domElement.height;
+      const density = height < 300 ? 88 : height < 520 || isLowPower ? 128 : 220;
+      if (columns !== density || source !== img) {
+        source = img;
+        columns = density;
+        const geometry = buildPortraitPointsFromImage(img, columns);
+        if (portraitPoints) {
+          portraitPoints.geometry.dispose();
+          portraitPoints.geometry = geometry;
+        } else {
+          portraitPoints = new THREE.Points(geometry, material);
+          scene.add(portraitPoints);
+        }
+      }
+      // Scale in drawing-buffer pixels. The shader already corrects for depth.
+      uniforms.uPointSize.value = Math.max(1, (height / columns) * 1.08);
+    }
+    loadPortrait.current = fitPortrait;
+    const updateMotion = () => {
+      prefersReduced = motion.matches;
+      uniforms.uReducedMotion.value = Number(prefersReduced);
+      uniforms.uBlink.value = 0;
+      portraitPoints?.rotation.set(0, 0, 0);
     };
-    img.src =
-      persona === 'male'
-        ? '/models/interviewer-bust-male.jpg'
-        : '/models/interviewer-bust-female.jpg';
+    motion.addEventListener('change', updateMotion);
 
     const mouseTarget = new THREE.Vector2(99, 99);
     const gazeTarget = { x: 0, y: 0 };
     const onPointerMove = (e) => {
-      if (propsRef.current.mode === 'interview') return;
+      if (propsRef.current.mode !== 'landing') return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -403,7 +443,7 @@ export default function ParticleBust({
       gazeTarget.y = 0;
     };
     const onClick = (e) => {
-      if (propsRef.current.mode === 'interview') return;
+      if (propsRef.current.mode !== 'landing') return;
       const rect = el.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -413,7 +453,7 @@ export default function ParticleBust({
       if (onCharacterClick) onCharacterClick();
     };
 
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    el.addEventListener('pointermove', onPointerMove, { passive: true });
     el.addEventListener('pointerleave', onPointerLeave);
     el.addEventListener('click', onClick);
 
@@ -423,6 +463,7 @@ export default function ParticleBust({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      fitPortrait(source);
     });
     resizeObserver.observe(el);
 
@@ -452,11 +493,11 @@ export default function ParticleBust({
           })
         : null;
     observer?.observe(el);
-    const frameDelay = prefersReduced ? 125 : isLowPower ? 33 : mode === 'landing' ? 15 : 32;
+    const frameDelay = isLowPower ? 33 : mode === 'landing' ? 15 : 32;
     const animate = (now) => {
       rafId = null;
       if (disposed || document.hidden || !visible) return;
-      if (now - last < frameDelay) {
+      if (now - last < (prefersReduced ? 125 : frameDelay)) {
         rafId = requestAnimationFrame(animate);
         return;
       }
@@ -525,8 +566,6 @@ export default function ParticleBust({
       const camZ = 4.35 - smoothZoom * 1.85 - listenZ;
       const camY = 0.04 + smoothZoom * 0.22;
       camera.position.set(0, camY, camZ);
-      uniforms.uPointSize.value =
-        (isLowPower ? 2.05 : 2.95) + smoothZoom * (isLowPower ? 0.9 : 1.65);
 
       if (portraitPoints) {
         portraitPoints.position.x = smoothShiftX * (1.22 - smoothZoom * 0.15);
@@ -594,10 +633,12 @@ export default function ParticleBust({
       if (rafId) cancelAnimationFrame(rafId);
       observer?.disconnect();
       resizeObserver.disconnect();
-      window.removeEventListener('pointermove', onPointerMove);
+      el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerleave', onPointerLeave);
       el.removeEventListener('click', onClick);
-      if (portraitGeo) portraitGeo.dispose();
+      motion.removeEventListener('change', updateMotion);
+      loadPortrait.current = null;
+      portraitPoints?.geometry.dispose();
       dustGeo.dispose();
       dustMat.dispose();
       material.dispose();
@@ -606,7 +647,20 @@ export default function ParticleBust({
         el.removeChild(renderer.domElement);
       }
     };
-  }, [persona, mode, mouthOpenRef, scrollStateRef, onCharacterClick]);
+  }, [mode, mouthOpenRef, micLevelRef, scrollStateRef, onCharacterClick]);
+
+  // Keep the previous frame visible while decoding the next portrait.
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => loadPortrait.current?.(img);
+    img.src =
+      persona === 'male'
+        ? '/models/interviewer-bust-male.jpg'
+        : '/models/interviewer-bust-female.jpg';
+    return () => {
+      img.onload = null;
+    };
+  }, [persona, mode, mouthOpenRef, micLevelRef, scrollStateRef, onCharacterClick]);
 
   return (
     <div

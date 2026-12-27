@@ -194,14 +194,16 @@ export default function HistoryPage({ section, onPage, onOpenReport, onStartNew,
 
   const handleVideoLoadedMetadata = (e) => {
     const vid = e.currentTarget;
-    vid.muted = false;
-    vid.volume = 1;
-    if (vid.duration === Infinity || Number.isNaN(vid.duration)) {
-      const fix = () => {
-        vid.ontimeupdate = null;
+    // Some MediaRecorder WebM files omit duration. Probe the end only while
+    // idle. An immediate Play must start at zero and keep the viewer's volume.
+    if (vid.paused && !Number.isFinite(vid.duration) && vid.currentTime === 0) {
+      const rewind = () => {
+        vid.removeEventListener('seeked', rewind);
+        vid.removeEventListener('play', rewind);
         vid.currentTime = 0;
       };
-      vid.ontimeupdate = fix;
+      vid.addEventListener('seeked', rewind);
+      vid.addEventListener('play', rewind);
       vid.currentTime = 1e10;
     }
   };

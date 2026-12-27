@@ -10,7 +10,8 @@ const LandingPage = React.lazy(() => import('./pages/LandingPage'));
 const SetupPage = React.lazy(() => import('./pages/SetupPage'));
 const DeviceCheckPage = React.lazy(() => import('./pages/DeviceCheckPage'));
 const InterviewRoomPage = React.lazy(() => import('./pages/InterviewRoomPage'));
-const ReportPage = React.lazy(() => import('./pages/ReportPage'));
+const loadReportPage = () => import('./pages/ReportPage');
+const ReportPage = React.lazy(loadReportPage);
 const HistoryPage = React.lazy(() => import('./pages/HistoryPage'));
 const ResearchPage = React.lazy(() => import('./pages/ResearchPage'));
 const QuestionsPage = React.lazy(() => import('./pages/QuestionsPage'));
@@ -235,6 +236,8 @@ function Studio({ signedIn, onAccountChange }) {
           onStatusChange={setStatus}
           onBack={() => navigate('setup', 'resume')}
           onStartRoom={(mode, stream, quality) => {
+            // Cache this build's debrief before a long session can outlive a deployment.
+            void loadReportPage().catch(() => {});
             setRecordingMode(mode || 'screen');
             setRecordingQuality(quality || 'standard');
             setLiveMediaStream(stream || null);
