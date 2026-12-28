@@ -66,9 +66,12 @@ async function fetchTTSCached(text, voice) {
   if (ttsCache.has(key)) return ttsCache.get(key);
   if (inFlight.has(key)) return inFlight.get(key);
 
+  let timer;
   const promise = Promise.race([
     synthesizeTTS(text, voice),
-    new Promise((_, reject) => setTimeout(() => reject(new Error('TTS timeout')), 14000)),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('TTS timeout')), 14000);
+    }),
   ])
     .then((res) => {
       if (ttsCache.size >= MAX_CACHE) {
@@ -79,6 +82,7 @@ async function fetchTTSCached(text, voice) {
       return res;
     })
     .finally(() => {
+      clearTimeout(timer);
       inFlight.delete(key);
     });
 
@@ -245,11 +249,15 @@ export function createSpeaker() {
         rafId = requestAnimationFrame(animateMouth);
       };
 
-      const estMs = Math.max(3200, Math.min(22000, text.split(/\s+/).length * 440 + 2200));
-      safetyTimer = setTimeout(finishNormally, estMs);
+      const estMs = Math.max(5000, Math.min(90000, text.split(/\s+/).length * 650 + 4000));
+      // Some browsers never start a queued utterance. Bound that wait separately
+      // from playback so a long question is not cut off while being spoken.
+      safetyTimer = setTimeout(finishNormally, 4500);
 
       utter.onstart = () => {
         if (myToken === runToken) {
+          clearTimeout(safetyTimer);
+          safetyTimer = setTimeout(finishNormally, estMs);
           if (onAudioPlay) onAudioPlay();
           if (!rafId) rafId = requestAnimationFrame(animateMouth);
         }
@@ -260,8 +268,6 @@ export function createSpeaker() {
       try {
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(utter);
-        if (onAudioPlay) onAudioPlay();
-        rafId = requestAnimationFrame(animateMouth);
       } catch {
         finishNormally();
       }
@@ -287,8 +293,10 @@ export function createSpeaker() {
     const isCached = ttsCache.has(cacheKey(text, voice));
     if (!isCached && onLoading) onLoading();
 
+    let finished = false;
     const finishNormally = () => {
-      if (myToken !== runToken) return;
+      if (myToken !== runToken || finished) return;
+      finished = true;
       if (safetyTimer) {
         clearTimeout(safetyTimer);
         safetyTimer = null;
@@ -308,7 +316,22 @@ export function createSpeaker() {
     };
 
     try {
-      const tts = await fetchTTSCached(text, voice);
+      const pending = fetchTTSCached(text, voice);
+      let waitTimer;
+      let tts;
+      try {
+        // Keep warming the cache, but never hold the question on network voice.
+        // Browsers without speech synthesis can still use the visible caption.
+        tts = await Promise.race([
+          pending,
+          new Promise((_, reject) => {
+            const wait = typeof window !== 'undefined' && window.speechSynthesis ? 2200 : 4000;
+            waitTimer = setTimeout(() => reject(new Error('Voice taking too long')), wait);
+          }),
+        ]);
+      } finally {
+        clearTimeout(waitTimer);
+      }
       if (myToken !== runToken) return { interrupted: true };
       if (!tts?.audio_base64) throw new Error('Empty audio_base64');
       if (onProvider) onProvider(`edge-tts (${tts.voice})`);
@@ -417,7 +440,10 @@ export function createSpeaker() {
       });
     } catch {
       if (myToken !== runToken) return { interrupted: true };
-      if (onProvider) onProvider('browser-tts');
+      if (onProvider)
+        onProvider(
+          typeof window !== 'undefined' && window.speechSynthesis ? 'browser-tts' : 'captions only',
+        );
       return await speakWithBrowserTTS(text, voice, myToken, {
         onAudioPlay,
         onMouthUpdate,

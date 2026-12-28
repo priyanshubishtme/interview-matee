@@ -24,7 +24,8 @@ import {
   submitTurn,
   transcribeFallbackAudio,
 } from '../lib/api';
-import { createSpeechTurnTracker, isTrailingIncomplete } from '../lib/audioMetrics';
+import { createSpeechTurnTracker } from '../lib/audioMetrics';
+import { getTurnEndpoint, offlineNextTurn } from '../lib/turnFlow';
 import { clearPrewarm, getPrewarmPromise } from '../lib/prewarmer';
 import { createSpeaker, isSpeechRecognitionSupported, prefetchTTS } from '../lib/speech';
 import { summarizeResume } from '../components/Roadmap';
@@ -86,7 +87,7 @@ export default function InterviewRoomPage({
   const micLevelRef = useRef(0);
   const speechTrackerRef = useRef(createSpeechTurnTracker());
   const visionTrackerRef = useRef(createVisionTurnAggregator());
-  const voicedNoWordsFramesRef = useRef(0);
+  const voicedNoWordsSinceRef = useRef(null);
   const sttRestartCountRef = useRef(0);
   const startClockRef = useRef(Date.now());
   const noFaceSinceRef = useRef(null);
@@ -97,6 +98,11 @@ export default function InterviewRoomPage({
   const finishingRef = useRef(false);
   const autoSendEnabledRef = useRef(false);
   const autoSendPausedRef = useRef(false);
+  const transcriptActivityRef = useRef(0);
+  const lastRecognizedTextRef = useRef('');
+  const speechRunRef = useRef(0);
+  const typedDraftUsedRef = useRef(false);
+  const typingModeRef = useRef(false);
   const liveSpokenRef = useRef('');
   const handleSubmitAnswerRef = useRef(null);
   const sttBlockedRef = useRef(!isSpeechRecognitionSupported());
@@ -146,7 +152,7 @@ export default function InterviewRoomPage({
   noFaceWarningRef.current = noFaceWarning;
   const [faceLiveOk, setFaceLiveOk] = useState(false);
   const [silenceSec, setSilenceSec] = useState(0);
-  const [autoSendEnabled, setAutoSendEnabled] = useState(false);
+  const [autoSendEnabled, setAutoSendEnabled] = useState(true);
   autoSendEnabledRef.current = autoSendEnabled;
   const [autoSendCountdown, setAutoSendCountdown] = useState(null); // null | { leftSec: number, pct: number, extended: boolean }
   const [thinkingSec, setThinkingSec] = useState(0);
@@ -418,13 +424,20 @@ export default function InterviewRoomPage({
     setAutoSendCountdown(null);
     autoSendPausedRef.current = false;
     turnStartSecRef.current = (Date.now() - startClockRef.current) / 1000;
-    voicedNoWordsFramesRef.current = 0;
+    voicedNoWordsSinceRef.current = null;
     sttRestartCountRef.current = 0;
     speechTrackerRef.current.start();
+    transcriptActivityRef.current = performance.now();
+    lastRecognizedTextRef.current = finalTranscriptRef.current;
     visionTrackerRef.current.reset();
     phaseRef.current = 'listening';
     setPhase('listening');
 
+    if (typingModeRef.current) {
+      setSttBlocked(true);
+      setSttNotice('Typing mode · automatic sending is paused.');
+      return;
+    }
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (SpeechRec && !sttDisabledRef.current) {
       try {
@@ -443,6 +456,7 @@ export default function InterviewRoomPage({
           rec.lang = setupRef.current.recognitionLanguage || 'en-IN';
 
           rec.onresult = (event) => {
+            if (recognitionRef.current !== rec || phaseRef.current !== 'listening') return;
             let newFinals = '';
             let interim = '';
             for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -468,9 +482,14 @@ export default function InterviewRoomPage({
               setFinalAnswer(finalTranscriptRef.current);
             }
             setInterimText(interim.trim());
-            voicedNoWordsFramesRef.current = 0;
+            voicedNoWordsSinceRef.current = null;
             sttRestartCountRef.current = 0;
-            speechTrackerRef.current.markTranscriptActivity();
+            const recognizedText = `${finalTranscriptRef.current} ${interim}`.trim();
+            if (recognizedText && recognizedText !== lastRecognizedTextRef.current) {
+              lastRecognizedTextRef.current = recognizedText;
+              transcriptActivityRef.current = performance.now();
+              speechTrackerRef.current.markTranscriptActivity();
+            }
             autoSendPausedRef.current = false;
             setAutoSendCountdown(null);
             setSilenceSec(0);
@@ -585,6 +604,7 @@ export default function InterviewRoomPage({
     async (text) => {
       if (proctorLockedRef.current || finishingRef.current) return;
       stopListening();
+      const speechRun = ++speechRunRef.current;
       promptRef.current = text;
       setCurrentQuestion(text);
       setCaptionText(text);
@@ -621,6 +641,7 @@ export default function InterviewRoomPage({
           mouthOpenRef.current = val;
         },
         onEnd: () => {
+          if (speechRun !== speechRunRef.current) return;
           setVoiceLoading(false);
           setAudioBlockedFn(null);
           if (
@@ -633,6 +654,7 @@ export default function InterviewRoomPage({
           }
         },
       });
+      if (speechRun !== speechRunRef.current) return;
       setVoiceLoading(false);
       setAudioBlockedFn(null);
       if (
@@ -989,17 +1011,19 @@ export default function InterviewRoomPage({
                 setSilenceSec(sInt);
               }
               // Detect real spoken mic audio with ZERO transcribed words -> notify user cleanly (voice-only!)
-              if (!sttBlockedRef.current && !liveSpokenRef.current && rms > 0.025) {
-                voicedNoWordsFramesRef.current += 1;
-                if (voicedNoWordsFramesRef.current >= 140) {
+              if (!sttBlockedRef.current && rms > 0.025) {
+                if (voicedNoWordsSinceRef.current === null) voicedNoWordsSinceRef.current = now;
+                if (now - voicedNoWordsSinceRef.current >= 6000) {
+                  setFallbackTypedText(liveSpokenRef.current);
+                  typingModeRef.current = true;
+                  sttDisabledRef.current = true;
+                  stopRecognition();
                   setSttBlocked(true);
                   setSttNotice(
-                    sttFallbackEnabledRef.current
-                      ? 'Captions stalled. Retry the microphone or type your answer.'
-                      : 'Mic hears audio, but browser speech-to-text returned no words. Click Retry Mic or use Chrome/Edge.',
+                    'Captions stalled. Your captured text is preserved. Retry Mic or edit the answer below.',
                   );
                 }
-              }
+              } else if (rms < 0.015) voicedNoWordsSinceRef.current = null;
               // Smart VAD + semantic continuation auto-endpointing (hands-free voice mode only)
               if (
                 !mutedRef.current &&
@@ -1009,20 +1033,17 @@ export default function InterviewRoomPage({
                 !proctorLockedRef.current
               ) {
                 const spokenNow = liveSpokenRef.current;
-                const wc = spokenNow ? spokenNow.split(/\s+/).filter(Boolean).length : 0;
-                if (wc >= 4 && idleSec >= 1.1) {
-                  const extended = isTrailingIncomplete(spokenNow);
-                  const targetSec = extended ? 4.8 : 3.2;
-                  const rem = Math.max(0, targetSec - idleSec);
-                  const pct = Math.min(
-                    100,
-                    ((idleSec - 1.1) / Math.max(0.1, targetSec - 1.1)) * 100,
-                  );
+                const endpoint = getTurnEndpoint(
+                  spokenNow,
+                  idleSec,
+                  (performance.now() - transcriptActivityRef.current) / 1000,
+                );
+                if (endpoint) {
                   if (now - lastCountdown > 90) {
                     lastCountdown = now;
-                    setAutoSendCountdown({ leftSec: Math.ceil(rem), pct, extended });
+                    setAutoSendCountdown(endpoint);
                   }
-                  if (idleSec >= targetSec && handleSubmitAnswerRef.current) {
+                  if (endpoint.send && handleSubmitAnswerRef.current) {
                     setAutoSendCountdown(null);
                     handleSubmitAnswerRef.current();
                   }
@@ -1395,7 +1416,7 @@ export default function InterviewRoomPage({
       }
     }
 
-    if (fallbackTypedText.trim())
+    if (fallbackTypedText.trim() || typedDraftUsedRef.current)
       Object.assign(speechMetrics, {
         measured: false,
         wpm: null,
@@ -1461,6 +1482,7 @@ export default function InterviewRoomPage({
     setFinalAnswer('');
     setInterimText('');
     setFallbackTypedText('');
+    typedDraftUsedRef.current = false;
 
     if (expiredRef.current || Date.now() - questionStart.current >= timeLimit * 1000) {
       await handleFinishSession(nextHistory);
@@ -1479,11 +1501,14 @@ export default function InterviewRoomPage({
         latest_answer: answerText || '(no spoken answer)',
       });
     } catch {
-      const next = session.questions[qIndex + 1];
       logEvent('routing_fallback', 'Used the prepared question list after a connection issue.');
-      decision = next
-        ? { action: 'next_question', question_index: qIndex + 1, spoken_text: next.text }
-        : { action: 'finish' };
+      decision = offlineNextTurn({
+        questions: session.questions,
+        index: qIndex,
+        answer: answerText,
+        allowFollowup: setupRef.current.config.followups,
+        followupsUsed,
+      });
     }
     if (!finishingRef.current) {
       if (expiredRef.current || Date.now() - questionStart.current >= timeLimit * 1000)
@@ -1839,6 +1864,7 @@ export default function InterviewRoomPage({
                   type="button"
                   className="qt-caption underline"
                   onClick={() => {
+                    speechRunRef.current += 1;
                     speakerRef.current?.stop(() => {
                       mouthOpenRef.current = 0;
                     });
@@ -1948,6 +1974,13 @@ export default function InterviewRoomPage({
                         <button
                           type="button"
                           onClick={() => {
+                            if (fallbackTypedText.trim()) {
+                              finalTranscriptRef.current = fallbackTypedText.trim();
+                              setFinalAnswer(finalTranscriptRef.current);
+                              typedDraftUsedRef.current = true;
+                              setFallbackTypedText('');
+                            }
+                            typingModeRef.current = false;
                             sttDisabledRef.current = false;
                             setSttBlocked(false);
                             setSttNotice('');
@@ -1978,18 +2011,36 @@ export default function InterviewRoomPage({
                     {!sttBlocked && (
                       <button
                         type="button"
+                        className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/80"
+                        onClick={() => {
+                          setFallbackTypedText(liveSpokenRef.current);
+                          stopListening();
+                          typingModeRef.current = true;
+                          sttDisabledRef.current = true;
+                          setSttBlocked(true);
+                          setSttNotice('Typing mode · automatic sending is paused.');
+                          setAutoSendEnabled(false);
+                        }}
+                      >
+                        Type instead
+                      </button>
+                    )}
+                    {!sttBlocked && (
+                      <button
+                        type="button"
                         onClick={() => {
                           setAutoSendEnabled((v) => !v);
                           setAutoSendCountdown(null);
                         }}
-                        title="Toggle automatic end-of-speech turn-taking"
+                        aria-pressed={autoSendEnabled}
+                        title="Auto sends after a sustained pause. Manual waits for Finish answer."
                         className={`rounded-full px-2.5 py-1 text-[10.5px] transition ${
                           autoSendEnabled
                             ? 'bg-[#5FD6A8]/12 text-[#5FD6A8]'
                             : 'bg-white/[0.06] text-[#9A97A6] hover:text-white'
                         }`}
                       >
-                        {autoSendEnabled ? 'Auto' : 'Manual'}
+                        {autoSendEnabled ? 'Auto · on' : 'Manual'}
                       </button>
                     )}
                     <button

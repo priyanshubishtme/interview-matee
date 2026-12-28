@@ -1,6 +1,5 @@
 import { RolePicker, BankPicker } from '../components/InterviewTarget';
 import { checkResume } from '../lib/resumeCheck';
-import Modal from '../components/Modal';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -87,13 +86,9 @@ export default function SetupPage({
   const [recognitionLanguage, setRecognitionLanguage] = useState(
     initialState?.recognitionLanguage || 'en-IN',
   );
-  const [rules, setRules] = useState(false);
   const screens = ['role', 'format', 'voice', 'resume'];
   const step = Math.max(1, screens.indexOf(section) + 1);
   const setStep = (num) => onNavigate('setup', screens[num - 1]);
-  useEffect(() => {
-    setRules(false);
-  }, [step]);
   const [role, setRole] = useState(saved.current?.config?.role || 'Full-Stack Engineer');
   const [skill, setSkill] = useState(saved.current?.config?.skill || '');
   const [company, setCompany] = useState(saved.current?.config?.company || '');
@@ -279,7 +274,7 @@ export default function SetupPage({
       );
       return;
     }
-    setRules(true);
+    acceptRules();
   };
   const acceptRules = () =>
     onComplete({
@@ -980,41 +975,6 @@ export default function SetupPage({
           </button>
         </div>
       </div>
-      {rules && (
-        <Modal label="Interview rules" onClose={() => setRules(false)}>
-          <p className="qt-caption">Before device check</p>
-          <h2 className="qt-h2 mt-2">Interview rules</h2>
-          <ul className="my-5 list-disc pl-5 space-y-3 text-sm leading-relaxed text-white/80">
-            <li>
-              Allow camera and microphone access on the next screen. Sit alone with your face lit
-              and visible.
-            </li>
-            <li>
-              Stay in fullscreen. The first exit pauses the call. A second exit or F11 can lock it.
-              Tab changes and paste attempts appear in the report.
-            </li>
-            <li>
-              Keep phones out of frame. Local camera models check for missing or extra faces and
-              possible phones when available.
-            </li>
-            <li>
-              Reduce background noise. Sound without visible speech can trigger a warning. The app
-              cannot identify who spoke. Warnings never reduce your answer score.
-            </li>
-            <li>
-              Choose recording on the next screen. Your browser keeps up to three videos. Voice and
-              transcription services may process text or audio online.
-            </li>
-            <li>
-              Your {lengthMinutes}-minute timer keeps running during pauses. At zero the call ends
-              and submits your current answer. Feedback follows the call.
-            </li>
-          </ul>
-          <button className="qt-btn-primary w-full" onClick={acceptRules}>
-            Check camera and mic
-          </button>
-        </Modal>
-      )}
     </main>
   );
 }

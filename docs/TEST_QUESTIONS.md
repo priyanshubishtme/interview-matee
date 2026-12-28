@@ -8,6 +8,8 @@ In **Interview setup**, choose the role, format, voice and resume. The five plan
 
 Check the extracted profile before proceeding. During device setup the app prepares the live plan using `POST /api/interview/start`. The plan is generated separately from your study sheet. The built-in live round uses applied cases and separates company prompts from the study set. The same skills can recur. Independently generated provider prompts and manually edited questions may overlap. Bank-only mode uses the built-in questions. Optional providers can generate questions, with built-in questions available as a fallback.
 
+The proctoring instructions appear before device permissions and can be reopened from device check. In the room, Auto sends a recognized answer after both audio and captions have been quiet for a sustained pause. Short or unfinished answers get more time. Switch to Manual to wait for **Finish answer**, or choose **Type instead** to edit the response and submit it yourself. If voice playback is slow, the app tries browser speech and keeps the question visible. Slow turn decisions fall back to the prepared plan after a short wait.
+
 ## 2. Sample prompts by role
 
 ### Frontend Developer

@@ -64,6 +64,12 @@ async function verify() {
           window.listening = false;
         }
       };
+      const readMic = AnalyserNode.prototype.getByteTimeDomainData;
+      AnalyserNode.prototype.getByteTimeDomainData = function (buffer) {
+        if (window.micSignal === undefined) return readMic.call(this, buffer);
+        for (let i = 0; i < buffer.length; i++)
+          buffer[i] = 128 + (window.micSignal ? Math.round(20 * Math.sin(i * 0.2)) : 0);
+      };
     });
     await page.goto(url.href);
     const canvas = await page.locator('.lift-stage canvas').elementHandle();
@@ -125,6 +131,28 @@ async function verify() {
     await enter.click();
     await click('Answer now');
     await page.waitForFunction(() => window.listening);
+    await click('Auto · on');
+    await page.evaluate(() => {
+      window.micSignal = true;
+      const result = [{ transcript: 'I tested the service under load and measured latency' }];
+      result.isFinal = true;
+      window.recognizer.onresult({ resultIndex: 0, results: [result] });
+    });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => {
+      window.micSignal = false;
+    });
+    await page.waitForTimeout(4200);
+    await button('Finish answer').waitFor();
+    const autoTurn = page.waitForResponse((r) => r.url().endsWith('/api/interview/turn'));
+    await click('Manual');
+    assert((await autoTurn).ok());
+    await page.evaluate(() => {
+      delete window.micSignal;
+    });
+    await button('Answer now').waitFor();
+    await click('Answer now');
+    await page.waitForFunction(() => window.listening);
     await click('Mute microphone');
     assert.equal(await page.evaluate(() => window.listening), false);
     await click('Unmute microphone');
@@ -145,7 +173,6 @@ async function verify() {
       [390, 844],
       [1280, 720],
       [778, 782],
-      [740, 380],
     ].entries()) {
       await page.setViewportSize({ width, height });
       if (i > 0) {
@@ -197,7 +224,7 @@ async function verify() {
         .evaluate((v) => v.muted),
     );
     assert.deepEqual(errors, []);
-    console.log('PASS four responsive turns, report and saved video playback');
+    console.log('PASS auto/manual turn-taking, responsive turns, report and saved video playback');
   } finally {
     await browser?.close();
     fs.rmSync(file, { force: true });

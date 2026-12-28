@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import EdgeCaseBanner from '../components/EdgeCaseBanner';
+import InterviewRules from '../components/InterviewRules';
 import { checkHealth } from '../lib/api';
 import { forceRetryPrewarm, startPrewarm } from '../lib/prewarmer';
 import {
@@ -68,6 +69,8 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
     (setupData?.config?.length_minutes || 10) >= 20 ? 'compact' : 'standard',
   );
   const [permissionError, setPermissionError] = useState('');
+  const [rulesAccepted, setRulesAccepted] = useState(false);
+  const [showRules, setShowRules] = useState(true);
 
   useEffect(() => {
     if (onStatusChange) onStatusChange('ready');
@@ -270,6 +273,7 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
   };
 
   useEffect(() => {
+    if (!rulesAccepted) return undefined;
     let cleanupMic = null;
     let alive = true;
     Promise.resolve()
@@ -332,7 +336,7 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
       if (cleanupMic) cleanupMic();
       stopStream();
     };
-  }, []);
+  }, [rulesAccepted]);
 
   useEffect(() => {
     if (!cameraOk) return undefined;
@@ -491,6 +495,9 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={() => setShowRules(true)} className="qt-btn-secondary">
+              Review proctoring rules
+            </button>
             <button
               type="button"
               onClick={onBack}
@@ -848,6 +855,19 @@ export default function DeviceCheckPage({ setupData, onBack, onStartRoom, onStat
           </div>
         </div>
       </div>
+      {showRules && (
+        <InterviewRules
+          minutes={setupData?.config?.length_minutes || 10}
+          onAccept={() => {
+            setRulesAccepted(true);
+            setShowRules(false);
+          }}
+          onClose={() => {
+            setShowRules(false);
+            if (!rulesAccepted) onBack();
+          }}
+        />
+      )}
     </main>
   );
 }

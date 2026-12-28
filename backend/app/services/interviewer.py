@@ -1,6 +1,9 @@
+import asyncio
 import re
 from app.models import NextTurnRequest, NextTurnResponse
 from app.services.llm_client import generate_json
+
+TURN_ROUTING_TIMEOUT_SECONDS = 3.5
 
 SYSTEM_PROMPT = """You are conducting a live video job interview. Speak naturally, concisely, and warmly (1–2 sentences max).
 Given the candidate's latest answer and the planned questions:
@@ -116,7 +119,14 @@ async def decide_next_turn(req: NextTurnRequest) -> NextTurnResponse:
         f"Candidate's latest spoken answer: {req.latest_answer[:1500]}"
     )
 
-    parsed, provider, _ = await generate_json(SYSTEM_PROMPT, user_prompt)
+    # Live turn-taking must stay responsive even if a provider is slow.
+    # The prepared plan supplies a usable follow-up or next question on timeout.
+    try:
+        parsed, provider, _ = await asyncio.wait_for(
+            generate_json(SYSTEM_PROMPT, user_prompt), timeout=TURN_ROUTING_TIMEOUT_SECONDS
+        )
+    except asyncio.TimeoutError:
+        return _fallback_next_turn(req)
     if parsed and isinstance(parsed, dict) and parsed.get("spoken_text"):
         action = parsed.get("action", "next_question")
         if action not in ("next_question", "followup", "finish") or (action == "finish" and next_q):

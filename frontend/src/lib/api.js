@@ -188,7 +188,7 @@ export async function submitTurn(payload) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    timeoutMs: 55000,
+    timeoutMs: 8000,
   });
 }
 
