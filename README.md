@@ -2,6 +2,10 @@
 
 Rehearse Lift helps you practise a job interview aloud with a pixel interviewer. Bring your resume and a target role, rehearse under timed conditions, then review what you said alongside your recording. You can use the built-in question banks without a provider account or enable an AI provider for tailored questions and feedback.
 
+**Where to start**
+
+Practice a short introduction with a fictional role. Review the recording or feedback before trying a second answer. Avoid confidential interview prompts and personal identifiers.
+
 ![Rehearse Lift homepage with a pixel interviewer and controls to start an interview or prepare questions](docs/screenshots/home.png)
 
 Open **Dashboard** from the homepage to start a mock, resume a private test or work through your roadmap. Select a score bar to inspect an interview and open its report when available. The dashboard uses saved data from the current local profile. A new profile starts with an empty chart.
@@ -100,3 +104,7 @@ The frontend command runs lint, formatting checks, the aptitude and studio tests
 The original three coding challenges, highlighted editor, tokenizer and browser test runner are adapted from [Code Trial](https://github.com/priyanshubishtme/x/tree/08204f064d38cd1bca99477dbc8b2617e4569dd5).
 
 Created by **Priyanshu Bisht**. [GitHub profile](https://github.com/priyanshubishtme)
+
+## Code reuse
+
+The [MIT license](LICENSE) applies to original source code contributed by Priyanshu Bisht and participating collaborators who authorized this license. This grant excludes third-party code, artwork, media, fonts, model weights, datasets, personal documents and branding. Existing notices and attribution requirements remain in effect.
